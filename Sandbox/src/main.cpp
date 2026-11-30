@@ -3,6 +3,8 @@
 #include "Core/Log.h"
 #include "Core/Window.h"
 #include "RHI/D3D12/Core.h"
+#include "RHI/D3D12/Swapchain.h"
+#include "RHI/D3D12/Frame.h"
 
 // Agility SDK loader hooks: the D3D12 loader looks for these two exports in
 // the exe. Version must match the NuGet package (1.620.1 -> 620).
@@ -20,6 +22,8 @@ int main()
     APP_LOG_INFO("Window created");
 
     JN::D3D12::Core::Init();
+    JN::D3D12::Swapchain::Create(window.GetNativeHandle(), 1280, 720);
+    JN::D3D12::Frame::Init();
 
     APP_LOG_INFO("Exe dir: {}", JN::GetExecutableDirectory().string());
 
@@ -32,6 +36,7 @@ int main()
     while (!window.ShouldClose())
     {
         window.PollEvents();
+        JN::D3D12::Frame::RenderFrame();
 
         if (JN::IsActionDown(window, JN::InputAction::Quit))
         {
@@ -44,6 +49,9 @@ int main()
         }
     }
 
+    JN::D3D12::Core::WaitIdle();
+    JN::D3D12::Frame::Shutdown();
+    JN::D3D12::Swapchain::Destroy();
     JN::D3D12::Core::Shutdown();
 
     return 0;

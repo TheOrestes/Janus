@@ -1,3 +1,4 @@
+
 # The engine as a static library (decision 10.6): no DLL boundary, and
 # everything is linked straight into the exe that uses it.
 # Headers are listed too, only so they show up in Visual Studio's Solution
@@ -14,7 +15,11 @@ add_library(Janus STATIC
     src/Core/Math.h
     src/RHI/D3D12/D3D12Common.h
     src/RHI/D3D12/Core.h
-    src/RHI/D3D12/Core.cpp)
+    src/RHI/D3D12/Core.cpp
+    src/RHI/D3D12/Swapchain.h
+    src/RHI/D3D12/Swapchain.cpp
+    src/RHI/D3D12/Frame.h
+    src/RHI/D3D12/Frame.cpp)
 
 # Show the files in Solution Explorer as the folder tree on disk (Core/...)
 # instead of one flat list. The tree is rooted at src/, so Core/Log.h appears
