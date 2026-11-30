@@ -90,3 +90,15 @@ Check items off as they're done; leave open otherwise. Updated as we go.
 - [x] Minor: member prefix — **typed prefixes** (2026-10-10): `m_p` pointer, `m_b` bool, `m_i`/`m_ui` ints, `m_f` float, `m_d` double, `m_str` string, `m_vec` vector, `m_up`/`m_sp` smart pointers; plain `m_` for references, ComPtr, enums, structs, handles; `G_` for globals and static members
 - [ ] Reminder (D6): Vulkan flips Y with a negative viewport height; the world stays LH (see `Core/Math.h`)
 - [ ] Reminder (B12): Assimp probably needs `aiProcess_ConvertToLeftHanded` for glTF models; verify A/D direction empirically
+
+## Neural rendering track (see NEURAL.md; interleaved with Phase B)
+
+- [ ] N0a - Install PIX, capture a frame (with B3)
+- [ ] N1 - Theory page + quiz: MLPs, backprop, encodings (after B3)
+- [ ] N2 - PyTorch neural image: train, export fp16 weights + golden outputs (after B5)
+- [ ] N0b - GPU timestamp queries + readback, per-pass ms in the log (after B7)
+- [ ] N3 - Compute-shader MLP inference through the bindless heap, matches PyTorch (after B9; ASK FIRST)
+- [ ] N4a - Neural texture on the textured quad vs BC7 (after N3)
+- [ ] N5 - Hardware path: cooperative vectors; DECISION GATE at end of Phase B (SM 6.10 retail? D3D12 or Vulkan?)
+- [ ] N4b - Neural material in the lit pass (Phase E)
+- [ ] N6 - Capstone: pick one of upscaler/denoiser, Gaussian splatting, neural radiance cache (Phase E)

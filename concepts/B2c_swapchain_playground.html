@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B2c playground: back buffers vs frame slots</title>
+<style>
+  :root { --bg:#0e1116; --panel:#161b22; --line:#2a313c; --txt:#d7dde6; --dim:#8b95a5; --amber:#f0b429; --red:#ef5350; --blue:#4f9dff; --purple:#b388ff; --green:#4cd08a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.5 Inter, system-ui, sans-serif; }
+  h1 { font:600 20px 'Space Grotesk', system-ui, sans-serif; margin:0 0 4px; }
+  header { padding:18px 24px 6px; }
+  header p { margin:0; color:var(--dim); max-width:900px; }
+  main { display:grid; grid-template-columns:300px 1fr; gap:16px; padding:12px 24px 24px; }
+  @media (max-width:900px) { main { grid-template-columns:1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .panel h2 { font:600 12px 'Space Grotesk', system-ui, sans-serif; text-transform:none; letter-spacing:.04em; color:var(--dim); margin:0 0 10px; }
+  label { display:flex; justify-content:space-between; font-size:13px; margin-top:12px; }
+  label b { font:600 13px 'SUSE Mono', Consolas, monospace; color:var(--amber); }
+  input[type=range] { width:100%; accent-color:var(--amber); }
+  .row { display:flex; align-items:center; gap:8px; margin-top:12px; }
+  .presets { display:flex; flex-wrap:wrap; gap:6px; }
+  button { background:#1f2630; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:5px 10px; font:inherit; font-size:12px; cursor:pointer; }
+  button:hover { border-color:var(--amber); }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:12px; }
+  .stat { background:#10151c; border:1px solid var(--line); border-radius:6px; padding:8px 10px; }
+  .stat span { display:block; color:var(--dim); font-size:11px; }
+  .stat b { font:600 18px 'Space Grotesk', system-ui, sans-serif; }
+  .legend { display:flex; flex-wrap:wrap; gap:14px; font-size:12px; color:var(--dim); margin-top:8px; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:2px; vertical-align:-2px; margin-right:5px; }
+  #chart { width:100%; height:auto; display:block; }
+  #chart text { font:11px 'SUSE Mono', Consolas, monospace; fill:var(--dim); }
+  #prompt { margin-top:16px; }
+  #prompt pre { white-space:pre-wrap; background:#10151c; border:1px solid var(--line); border-radius:6px; padding:12px; margin:0 0 8px; font:13px/1.5 'SUSE Mono', Consolas, monospace; }
+  .note { color:var(--dim); font-size:12px; margin-top:10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Back buffers vs frame slots</h1>
+  <p>Two different counts. <b>Frame slots</b> (allocator + saved fence value) decide how far the CPU may run ahead of the GPU. <b>Back buffers</b> (swapchain images) decide when the GPU may start drawing, because it cannot draw into an image that is still on screen. Change either and watch where the stalls appear.</p>
+</header>
+<main>
+  <div class="panel">
+    <h2>Presets</h2>
+    <div class="presets" id="presets"></div>
+    <h2 style="margin-top:16px">Controls</h2>
+    <label>Frame slots <b id="vS"></b></label><input type="range" id="S" min="1" max="3" step="1">
+    <label>Back buffers <b id="vB"></b></label><input type="range" id="B" min="2" max="4" step="1">
+    <label>CPU record time <b id="vC"></b></label><input type="range" id="C" min="1" max="30" step="0.5">
+    <label>GPU run time <b id="vG"></b></label><input type="range" id="G" min="1" max="40" step="0.5">
+    <div class="row"><input type="checkbox" id="V" checked><label style="margin:0;display:inline" for="V">Vsync on (Present(1, 0), 60 Hz)</label></div>
+    <p class="note">Model: CPU waits for the fence of its slot's last frame. GPU waits for the previous GPU frame and for its back buffer to be replaced on screen. Present with vsync lands on the next 16.7 ms tick.</p>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="stats">
+        <div class="stat"><span>Frame time</span><b id="sFT">-</b></div>
+        <div class="stat"><span>FPS</span><b id="sFPS">-</b></div>
+        <div class="stat"><span>CPU waiting</span><b id="sCW">-</b></div>
+        <div class="stat"><span>GPU idle</span><b id="sGI">-</b></div>
+      </div>
+      <svg id="chart" viewBox="0 0 1000 250" role="img" aria-label="CPU, GPU and display timeline"></svg>
+      <div class="legend" id="legend"></div>
+      <div id="verdict" class="note" style="font-size:13px;color:var(--txt)"></div>
+    </div>
+    <div class="panel" id="prompt">
+      <h2>Prompt for Claude</h2>
+      <pre id="promptText"></pre>
+      <button id="copy">Copy</button>
+    </div>
+  </div>
+</main>
+<script>
+const DEFAULTS = { S:2, B:2, C:4, G:8, V:true };
+const state = { ...DEFAULTS };
+const PRESETS = {
+  'Default (2 slots, 2 buffers)': { S:2, B:2, C:4, G:8, V:true },
+  'GPU-bound':                    { S:2, B:2, C:3, G:24, V:true },
+  'CPU-bound':                    { S:2, B:2, C:22, G:6, V:true },
+  'One slot only':                { S:1, B:2, C:5, G:10, V:true },
+  'Triple buffer':                { S:2, B:3, C:4, G:12, V:true },
+  'Vsync off':                    { S:2, B:2, C:4, G:8, V:false },
+};
+const N = 10, VS = 1000/60;
+const SLOT_COL = ['#4f9dff', '#b388ff', '#4cd08a'];
+
+function simulate(s) {
+  const f = [];
+  let cpuFree = 0;
+  for (let i = 0; i < N; i++) {
+    const slotDone = i - s.S >= 0 ? f[i - s.S].gpuEnd : 0;
+    const cpuStart = Math.max(cpuFree, slotDone);
+    const cpuWait = cpuStart - cpuFree;
+    const cpuEnd = cpuStart + s.C;
+    const prevGpu = i > 0 ? f[i - 1].gpuEnd : 0;
+    const bufFree = i - s.B + 1 >= 0 ? f[i - s.B + 1].disp : 0;
+    const gpuStart = Math.max(cpuEnd, prevGpu, bufFree);
+    const gpuEnd = gpuStart + s.G;
+    let disp = gpuEnd;
+    if (s.V) {
+      disp = Math.ceil(gpuEnd / VS - 1e-9) * VS;
+      if (i > 0 && disp <= f[i - 1].disp + 1e-9) disp = f[i - 1].disp + VS;
+    }
+    f.push({ i, slot: i % s.S, buf: i % s.B, cpuStart, cpuWait, cpuFree, cpuEnd, gpuStart, gpuEnd, disp, bufWait: Math.max(0, bufFree - Math.max(cpuEnd, prevGpu)) });
+    cpuFree = cpuEnd;
+  }
+  return f;
+}
+
+const el = id => document.getElementById(id);
+const svg = el('chart');
+function node(tag, attrs, text) {
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+function render() {
+  const f = simulate(state);
+  const end = f[N - 1].disp + 6;
+  const L = 60, W = 920, sc = W / end;
+  const X = t => L + t * sc;
+  svg.replaceChildren();
+
+  const lanes = [['CPU', 30], ['GPU', 100], ['Display', 170]];
+  for (const [name, y] of lanes) {
+    svg.appendChild(node('rect', { x: L, y, width: W, height: 44, fill: '#10151c', stroke: '#2a313c' }));
+    svg.appendChild(node('text', { x: 6, y: y + 26 }, name));
+  }
+  if (state.V) {
+    for (let t = 0; t < end; t += VS) {
+      svg.appendChild(node('line', { x1: X(t), x2: X(t), y1: 22, y2: 222, stroke: '#2a313c', 'stroke-dasharray': '2 4' }));
+    }
+  }
+  for (const fr of f) {
+    const col = SLOT_COL[fr.slot];
+    if (fr.cpuWait > 0.01) {
+      const w = svg.appendChild(node('rect', { x: X(fr.cpuFree), y: 34, width: fr.cpuWait * sc, height: 36, fill: 'none', stroke: '#ef5350', 'stroke-dasharray': '4 3' }));
+      w.appendChild(node('title', {}, `Frame ${fr.i}: CPU waits ${fr.cpuWait.toFixed(1)} ms for slot ${fr.slot}'s old fence value`));
+    }
+    const cpu = svg.appendChild(node('rect', { x: X(fr.cpuStart), y: 34, width: Math.max(1, state.C * sc), height: 36, fill: col, opacity: .9, rx: 2 }));
+    cpu.appendChild(node('title', {}, `Frame ${fr.i}: record into slot ${fr.slot}, back buffer ${fr.buf}`));
+    svg.appendChild(node('text', { x: X(fr.cpuStart) + 3, y: 56, fill: '#0e1116', style: 'fill:#0e1116' }, fr.i));
+
+    const gpu = svg.appendChild(node('rect', { x: X(fr.gpuStart), y: 104, width: Math.max(1, state.G * sc), height: 36, fill: col, opacity: .9, rx: 2 }));
+    gpu.appendChild(node('title', {}, `Frame ${fr.i}: GPU runs ${fr.gpuStart.toFixed(1)} to ${fr.gpuEnd.toFixed(1)} ms`));
+    svg.appendChild(node('text', { x: X(fr.gpuStart) + 3, y: 126, style: 'fill:#0e1116' }, fr.i));
+
+    const d = svg.appendChild(node('rect', { x: X(fr.disp) - 2, y: 174, width: 4, height: 36, fill: col }));
+    d.appendChild(node('title', {}, `Frame ${fr.i} on screen at ${fr.disp.toFixed(1)} ms (buffer ${fr.buf})`));
+    svg.appendChild(node('text', { x: X(fr.disp) + 5, y: 196 }, `${fr.i}/b${fr.buf}`));
+  }
+  svg.appendChild(node('text', { x: L, y: 243 }, `time (ms) 0 to ${end.toFixed(0)}, rows: colour = frame slot, dashed red = CPU stalled on fence`));
+
+  // stats over frames 2..N-1 (skip warm-up)
+  const a = f[2], b = f[N - 1], n = N - 3;
+  const ft = (b.disp - a.disp) / n;
+  const cw = f.slice(2).reduce((s, x) => s + x.cpuWait, 0) / (b.cpuEnd - a.cpuStart) * 100;
+  const busy = f.slice(2).reduce((s) => s + state.G, 0);
+  const gi = Math.max(0, 100 - busy / (b.gpuEnd - a.gpuStart) * 100);
+  el('sFT').textContent = ft.toFixed(1) + ' ms';
+  el('sFPS').textContent = (1000 / ft).toFixed(0);
+  el('sCW').textContent = cw.toFixed(0) + '%';
+  el('sGI').textContent = gi.toFixed(0) + '%';
+
+  let v;
+  const bufStall = f.slice(2).some(x => x.bufWait > 0.5);
+  if (state.V && state.C < VS && state.G < VS && ft < VS + 0.5) v = 'Vsync-paced: the work fits inside one refresh, so the CPU waits on the fence only because the display sets the rhythm. Healthy.';
+  else if (state.C > state.G + 1) v = 'CPU-bound: the GPU finishes early and waits for the next submit. More slots or buffers will not help.';
+  else if (cw > 5) v = 'The CPU is waiting on the fence of its slot. The GPU is the limit (or there are too few slots to hide it).';
+  else if (bufStall && state.B === 2) v = 'The GPU waits for a free back buffer. A third buffer lets it run ahead, at the cost of latency.';
+  else if (gi > 30 && state.V) v = 'Vsync pacing: the work is shorter than a refresh, so both sides idle until the next tick. Healthy.';
+  else v = 'Both sides are mostly busy. This is the target.';
+  el('verdict').textContent = v;
+
+  el('vS').textContent = state.S; el('vB').textContent = state.B;
+  el('vC').textContent = state.C + ' ms'; el('vG').textContent = state.G + ' ms';
+  updatePrompt(ft, cw, gi, v);
+}
+
+function updatePrompt(ft, cw, gi, v) {
+  const diff = [];
+  if (state.S !== DEFAULTS.S) diff.push(`${state.S} frame slot${state.S > 1 ? 's' : ''}`);
+  if (state.B !== DEFAULTS.B) diff.push(`${state.B} back buffers`);
+  if (state.C !== DEFAULTS.C) diff.push(`about ${state.C} ms of CPU record time`);
+  if (state.G !== DEFAULTS.G) diff.push(`about ${state.G} ms of GPU time`);
+  if (!state.V) diff.push('vsync off');
+  const setup = diff.length ? `I explored ${diff.join(', ')}` : 'I explored the default setup (2 slots, 2 back buffers, 4 ms CPU, 8 ms GPU, vsync on)';
+  el('promptText').textContent =
+    `${setup}. The simulation gave ${ft.toFixed(1)} ms per frame (${(1000 / ft).toFixed(0)} fps), ` +
+    `CPU waiting ${cw.toFixed(0)}% of the time and GPU idle ${gi.toFixed(0)}%. ${v} ` +
+    `Please explain what this means for the Janus D3D12 swapchain, and use ${state.S} frame slot${state.S > 1 ? 's' : ''} and ${state.B} back buffers in chunk 3 and 4 if that is what you recommend.`;
+}
+
+function bind(id, key, num) {
+  const c = el(id);
+  c.addEventListener('input', () => { state[key] = c.type === 'checkbox' ? c.checked : parseFloat(c.value); render(); });
+}
+function sync() { for (const [id, k] of [['S','S'],['B','B'],['C','C'],['G','G']]) el(id).value = state[k]; el('V').checked = state.V; }
+bind('S','S'); bind('B','B'); bind('C','C'); bind('G','G'); bind('V','V');
+
+for (const [name, p] of Object.entries(PRESETS)) {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.onclick = () => { Object.assign(state, p); sync(); render(); };
+  el('presets').appendChild(b);
+}
+el('legend').innerHTML = SLOT_COL.map((c, i) => `<span><i style="background:${c}"></i>slot ${i}</span>`).join('') + '<span><i style="border:1px dashed #ef5350"></i>CPU waits on fence</span><span>label n/bK = frame n, back buffer K</span>';
+el('copy').onclick = () => { navigator.clipboard.writeText(el('promptText').textContent); el('copy').textContent = 'Copied!'; setTimeout(() => el('copy').textContent = 'Copy', 1200); };
+sync(); render();
+</script>
+</body>
+</html>
