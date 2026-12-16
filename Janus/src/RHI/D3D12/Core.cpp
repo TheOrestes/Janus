@@ -101,8 +101,10 @@ namespace JN::D3D12::Core
 
     //-----------------------------------------------------------------------------------------------------------------
     static void CALLBACK OnD3D12Message(D3D12_MESSAGE_CATEGORY, D3D12_MESSAGE_SEVERITY severity,
-                                        D3D12_MESSAGE_ID, LPCSTR pDescription, void*)
+                                        D3D12_MESSAGE_ID id, LPCSTR pDescription, void*)
     {
+        // The runtime itself (swapchain creation) calls the old CheckFeatureSupport twice; not our code, so drop it.
+        if (id == D3D12_MESSAGE_ID_DEPRECATED_API) return;
         spdlog::level::level_enum level = spdlog::level::debug;
         switch (severity)
         {
@@ -129,8 +131,12 @@ namespace JN::D3D12::Core
     static void RequireEnhancedBarriers()
     {
         D3D12_FEATURE_DATA_D3D12_OPTIONS12 options12 = {};
-        JN_CHECK_HRESULT(G_pDevice->CheckFeatureSupport(
-            D3D12_FEATURE_D3D12_OPTIONS12, &options12, sizeof(options12)));
+        // Device16 clamps reported caps to our Agility SDK version (D3D12_SDK_VERSION matches the exe's D3D12SDKVersion export).
+        ID3D12Device16* pDevice16 = nullptr;
+        JN_CHECK_HRESULT(G_pDevice->QueryInterface(IID_PPV_ARGS(&pDevice16)));
+        JN_CHECK_HRESULT(pDevice16->CheckFeatureSupport1(
+            D3D12_FEATURE_D3D12_OPTIONS12, &options12, sizeof(options12), D3D12_SDK_VERSION));
+        SafeRelease(pDevice16);
         JN_CHECK(options12.EnhancedBarriersSupported,
                  "Enhanced Barriers not supported: check the Agility SDK export/D3D12 folder and the GPU driver");
         JN_LOG_INFO("Enhanced Barriers: supported");

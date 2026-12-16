@@ -42,3 +42,7 @@ target_link_libraries(Janus PRIVATE glfw)
 # PRIVATE: D3D12 and DXGI come from the Windows SDK, so there is nothing to
 # fetch. Only the RHI/D3D12 sources use them; Sandbox never sees d3d12.h.
 target_link_libraries(Janus PRIVATE d3d12 dxgi)
+
+# Agility SDK headers must win over the Windows SDK's older d3d12.h, so newer
+# interfaces (ID3D12Device16 etc.) exist. BEFORE puts them first on the path.
+target_include_directories(Janus BEFORE PRIVATE ${agility_SOURCE_DIR}/build/native/include)

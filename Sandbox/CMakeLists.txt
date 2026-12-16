@@ -28,3 +28,8 @@ add_custom_command(TARGET Sandbox POST_BUILD
             ${agility_SOURCE_DIR}/build/native/bin/x64/D3D12Core.dll
             ${agility_SOURCE_DIR}/build/native/bin/x64/d3d12SDKLayers.dll
             $<TARGET_FILE_DIR:Sandbox>/D3D12)
+
+# F5 in Visual Studio runs Sandbox (not ALL_BUILD) from the exe's folder.
+set_property(DIRECTORY ${CMAKE_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT Sandbox)
+set_target_properties(Sandbox PROPERTIES
+    VS_DEBUGGER_WORKING_DIRECTORY $<TARGET_FILE_DIR:Sandbox>)
