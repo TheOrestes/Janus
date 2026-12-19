@@ -13,10 +13,10 @@ Check items off as they're done; leave open otherwise. Updated as we go.
 
 ## Phase B — D3D12 bring-up (raw, no RHI)
 
-- [ ] B1 — Device + debug layer (select discrete GPU explicitly — two adapters present)
-- [ ] B2 — Swapchain + clear
-- [ ] B3 — Frames in flight (single fence, monotonic value — §11.2 pattern)
-- [ ] B4 — Resize + minimize
+- [x] B1 — Device + debug layer (select discrete GPU explicitly — two adapters present)
+- [x] B2 — Swapchain + clear
+- [x] B3 — Frames in flight (single fence, monotonic value — §11.2 pattern)
+- [x] B4 — Resize + minimize
 - [ ] B5 — Shader compile via DXC (validate + sign — §11.1)
 - [ ] B6 — First triangle
 - [ ] B7 — Buffers + staging
@@ -76,7 +76,7 @@ Check items off as they're done; leave open otherwise. Updated as we go.
 ## Pre-B1 environment gaps (§14)
 
 - [ ] PIX installed
-- [ ] Agility SDK vendoring plan (§10.5)
+- [x] Agility SDK vendoring plan (§10.5)
 
 ## Open decisions (§10)
 
@@ -84,7 +84,7 @@ Check items off as they're done; leave open otherwise. Updated as we go.
 - [x] 10.2 — Math library: **DirectXMath** (2026-08-22). Pinned in `Core/Math.h` (2026-10-11): LH, Y up, +Z forward, row vectors `v*M`, row-major, UV top-left, depth 0..1.
 - [x] 10.3 — Build system: **CMake** (2026-08-22)
 - [x] 10.4 — Dependency management: **CMake `FetchContent`** (2026-08-22)
-- [ ] 10.5 — D3D12 Agility SDK vendoring/deployment plan
+- [x] 10.5 — D3D12 Agility SDK vendoring/deployment plan:  **NuGet package fetched by CMake `FetchContent`, version 1.620.1, exported from the exe** (2026-12-19)
 - [x] 10.6 — Engine packaging: **static library (`janus.lib`)**, no DLL (2026-08-22)
 - [x] 10.7 — Naming conventions: `JN::` namespace, `JN_` macros, `Janus`/`Sandbox` targets (2026-08-22; namespace changed from `jn` to `JN` 2026-10-04)
 - [x] Minor: member prefix — **typed prefixes** (2026-10-10): `m_p` pointer, `m_b` bool, `m_i`/`m_ui` ints, `m_f` float, `m_d` double, `m_str` string, `m_vec` vector, `m_up`/`m_sp` smart pointers; plain `m_` for references, ComPtr, enums, structs, handles; `G_` for globals and static members
