@@ -8,9 +8,11 @@ namespace JN::D3D12::Swapchain
     static ID3D12DescriptorHeap*    G_pRtvHeap = nullptr;
     static ID3D12Resource*          G_pBackBuffers[G_uiBufferCount] = {};
     static UINT                     G_uiRtvSize = 0;                            // bytes between two RTV descriptors, set by the driver!
+    static UINT                     G_uiWidth = 0;
+    static UINT                     G_uiHeight = 0;
 
     //-----------------------------------------------------------------------------------------------------------------
-    static void CreateBackBufferViews()
+    static void CreateRtvHeap()
     {
         D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
         heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
@@ -21,7 +23,11 @@ namespace JN::D3D12::Swapchain
         JN_LOG_DEBUG("Descriptor Heap RTV created...");
 
         G_uiRtvSize = Core::G_pDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+    }
 
+    //-----------------------------------------------------------------------------------------------------------------
+    static void FetchBackbuffers()
+    {
         for (UINT i = 0; i < G_uiBufferCount; ++i)
         {
             JN_CHECK_HRESULT(G_pSwapchain->GetBuffer(i, IID_PPV_ARGS(&G_pBackBuffers[i])));
@@ -50,13 +56,38 @@ namespace JN::D3D12::Swapchain
 
         JN_CHECK_HRESULT(Core::G_pFactory->MakeWindowAssociation(static_cast<HWND>(pHwnd), DXGI_MWA_NO_ALT_ENTER));
 
-        CreateBackBufferViews();
+        G_uiWidth = uiWidth;
+        G_uiHeight = uiHeight;
+
+        CreateRtvHeap();
+        FetchBackbuffers();
     }
 
     //-----------------------------------------------------------------------------------------------------------------
     void Present()
     {
         JN_CHECK_HRESULT(G_pSwapchain->Present(1, 0));
+    }
+
+    //-----------------------------------------------------------------------------------------------------------------
+    void Resize(UINT uiWidth, UINT uiHeight)
+    {
+        if (uiWidth == G_uiWidth && uiHeight == G_uiHeight)
+            return;
+
+        Core::WaitIdle();  // the GPU may still be drawing into the old buffers
+
+        for (UINT i = 0 ; i < G_uiBufferCount ; ++i)
+        {
+            SafeRelease(G_pBackBuffers[i]);
+        }
+
+        JN_CHECK_HRESULT(G_pSwapchain->ResizeBuffers(G_uiBufferCount, uiWidth, uiHeight, G_eFormat, 0));
+        G_uiWidth = uiWidth;
+        G_uiHeight = uiHeight;
+
+        FetchBackbuffers();
+        JN_LOG_DEBUG("Swapchain resized to {}x{}", uiWidth, uiHeight);
     }
 
     //-----------------------------------------------------------------------------------------------------------------

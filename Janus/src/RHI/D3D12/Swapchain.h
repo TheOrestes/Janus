@@ -4,11 +4,12 @@
 
 namespace JN::D3D12::Swapchain
 {
-	constexpr UINT G_uiBufferCount = 2;
-	constexpr DXGI_FORMAT G_eFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
+	constexpr UINT				G_uiBufferCount = 2;
+	constexpr DXGI_FORMAT		G_eFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
 
 	void						Create(void* pHwnd, UINT uiWidth, UINT uiHeight);
 	void						Destroy();
+	void						Resize(UINT uiWidth, UINT uiHeight);	// no-op if the size is unchanged
 	void						Present();
 
 	UINT						GetCurrentBackBufferIndex();

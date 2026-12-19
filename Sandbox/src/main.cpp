@@ -36,6 +36,19 @@ int main()
     while (!window.ShouldClose())
     {
         window.PollEvents();
+
+        int iWidth = 0;
+        int iHeight = 0;
+        window.GetFramebufferSize(iWidth, iHeight);
+
+        if (iWidth == 0 || iHeight == 0)    // minimized, nothing to draw, sleep until the windows comes back
+        {
+            window.WaitEvents();
+            continue;
+        }
+
+        JN::D3D12::Swapchain::Resize(static_cast<UINT>(iWidth), static_cast<UINT>(iHeight));
+
         JN::D3D12::Frame::RenderFrame();
 
         if (JN::IsActionDown(window, JN::InputAction::Quit))
