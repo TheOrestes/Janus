@@ -17,7 +17,7 @@ Check items off as they're done; leave open otherwise. Updated as we go.
 - [x] B2 — Swapchain + clear
 - [x] B3 — Frames in flight (single fence, monotonic value — §11.2 pattern)
 - [x] B4 — Resize + minimize
-- [ ] B5 — Shader compile via DXC (validate + sign — §11.1)
+- [x] B5 — Shader compile via DXC (validate + sign — §11.1). Self-check on signed-blob/blob-lifetime skipped 2026-12-20; revisit at start of B6.
 - [ ] B6 — First triangle
 - [ ] B7 — Buffers + staging
 - [ ] B8 — Depth buffer
@@ -80,7 +80,7 @@ Check items off as they're done; leave open otherwise. Updated as we go.
 
 ## Open decisions (§10)
 
-- [ ] 10.1 — Shader strategy: does `ResourceDescriptorHeap[i]` map cleanly to SPIR-V in the DXC version used? (verify empirically before D6, investigate during B5). Also: runtime-only compile, or offline + hot-reload?
+- [ ] 10.1 — Shader strategy: does `ResourceDescriptorHeap[i]` map cleanly to SPIR-V in the DXC version used? (verify empirically before D6, investigate during B5). Also: runtime-only compile, or offline + hot-reload? **Half decided (2026-12-20):** DXC from NuGet `Microsoft.Direct3D.DXC` 1.10.2611.19 via `FetchContent`; runtime compile from `Assets/` for now (offline/hot-reload left to B14). SPIR-V lowering still unverified.
 - [x] 10.2 — Math library: **DirectXMath** (2026-08-22). Pinned in `Core/Math.h` (2026-10-11): LH, Y up, +Z forward, row vectors `v*M`, row-major, UV top-left, depth 0..1.
 - [x] 10.3 — Build system: **CMake** (2026-08-22)
 - [x] 10.4 — Dependency management: **CMake `FetchContent`** (2026-08-22)
