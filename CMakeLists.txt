@@ -40,6 +40,14 @@ FetchContent_Declare(agility
 FetchContent_MakeAvailable(agility)
 # Not a CMake project, so only agility_SOURCE_DIR is defined, no target.
 
+# DXC (B5): same NuGet-zip trick as the Agility SDK. Pinned, so every machine
+# compiles shaders with the same compiler. Gives dxcapi.h, dxcompiler.lib and
+# the runtime DLLs. Only dxc_SOURCE_DIR is defined, no target.
+FetchContent_Declare(dxc
+    URL           https://www.nuget.org/api/v2/package/Microsoft.Direct3D.DXC/1.10.2611.19
+    DOWNLOAD_NAME dxc.zip)
+FetchContent_MakeAvailable(dxc)
+
 # Order matters: Sandbox links against Janus, so Janus must be defined first.
 add_subdirectory(Janus)   # the engine, built as a static library
 add_subdirectory(Sandbox) # the test application

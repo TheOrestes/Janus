@@ -19,7 +19,16 @@ add_library(Janus STATIC
     src/RHI/D3D12/Swapchain.h
     src/RHI/D3D12/Swapchain.cpp
     src/RHI/D3D12/Frame.h
-    src/RHI/D3D12/Frame.cpp)
+    src/RHI/D3D12/Frame.cpp
+    src/RHI/D3D12/Shader.h
+    src/RHI/D3D12/Shader.cpp)
+target_include_directories(Janus BEFORE PRIVATE ${agility_SOURCE_DIR}/build/native/include)
+
+# DXC headers go AFTER the Agility ones (no BEFORE): both packages carry a
+# d3d12shader.h, and the Agility copy must win.
+target_include_directories(Janus PRIVATE ${dxc_SOURCE_DIR}/build/native/include)
+# dxcompiler.lib is only an import library; the DLL is loaded at run time.
+target_link_libraries(Janus PRIVATE ${dxc_SOURCE_DIR}/build/native/lib/x64/dxcompiler.lib)
 
 # Show the files in Solution Explorer as the folder tree on disk (Core/...)
 # instead of one flat list. The tree is rooted at src/, so Core/Log.h appears
