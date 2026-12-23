@@ -18,7 +18,7 @@ Check items off as they're done; leave open otherwise. Updated as we go.
 - [x] B3 — Frames in flight (single fence, monotonic value — §11.2 pattern)
 - [x] B4 — Resize + minimize
 - [x] B5 — Shader compile via DXC (validate + sign — §11.1). Self-check on signed-blob/blob-lifetime skipped 2026-12-20; revisit at start of B6.
-- [ ] B6 — First triangle
+- [x] B6 — First triangle (self-check questions skipped 2026-12-23 at user request)
 - [ ] B7 — Buffers + staging
 - [ ] B8 — Depth buffer
 - [ ] B9 — Bindless heap + first texture

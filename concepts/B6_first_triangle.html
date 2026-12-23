@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&family=Google+Sans+Code:wght@400;600&display=swap" rel="stylesheet">
+<title>B6 First Triangle: concepts</title>
+<style>
+/* Theme: dark is the default; light via OS preference or the toggle (data-theme wins). */
+:root{--bg:#0f1115;--fg:#e5e7eb;--dim:#9ca3af;--card:#171a21;--line:#2a2f3a;--acc:#a5b4fc;--code:#1e222b;--fig:#12151b;
+      --c1:#1e3a5f;--c2:#3b2a5f;--c3:#14503f;--c4:#5f3b1e;--bad:#f87171;--good:#4ade80}
+:root[data-theme=light]{--bg:#f6f7f9;--fg:#1f2937;--dim:#6b7280;--card:#ffffff;--line:#d9dde4;--acc:#3730a3;--code:#eef0f4;--fig:#ffffff;
+      --c1:#dbeafe;--c2:#ede9fe;--c3:#d1fae5;--c4:#ffedd5;--bad:#b91c1c;--good:#15803d}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f6f7f9;--fg:#1f2937;--dim:#6b7280;--card:#ffffff;--line:#d9dde4;--acc:#3730a3;--code:#eef0f4;--fig:#ffffff;
+      --c1:#dbeafe;--c2:#ede9fe;--c3:#d1fae5;--c4:#ffedd5;--bad:#b91c1c;--good:#15803d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:1rem/1.65 Inter,system-ui,sans-serif}
+main{max-width:984px;margin:0 auto;padding:32px 16px 64px}
+h1,h2,h3,th,.ttl{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+h1{font-size:1.8rem;margin:0 0 4px}
+h2{font-size:1.25rem;margin:2.6rem 0 .6rem;color:var(--acc);border-bottom:1px solid var(--line);padding-bottom:6px}
+h3{font-size:1.05rem;margin:1.6rem 0 .4rem}
+.sub{color:var(--dim);margin:0 0 24px}
+.n{font-family:'Google Sans Code',ui-monospace,Consolas,monospace;font-size:.95em}   /* every number */
+code{background:var(--code);padding:1px 6px;border-radius:4px;font:.9em 'Google Sans Code',ui-monospace,Consolas,monospace}
+ul{padding-left:1.2rem}li{margin:.35rem 0}
+figure{margin:20px 0;background:var(--fig);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto}
+figure svg{display:block;width:100%;min-width:600px;height:auto}
+figcaption{color:var(--dim);font-size:.85rem;margin-top:8px}
+table{border-collapse:collapse;width:100%;margin:12px 0;background:var(--card);border:1px solid var(--line)}
+th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--acc);font-weight:600}
+.math{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px;padding:10px 14px;margin:12px 0;font:.95em 'Google Sans Code',ui-monospace,Consolas,monospace;overflow-x:auto;white-space:pre}
+.note{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--good);border-radius:6px;padding:8px 14px;margin:14px 0}
+.warn{border-left-color:var(--bad)}
+.bar{position:sticky;top:8px;float:right;display:flex;gap:6px;z-index:5}
+.bar button{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font:600 .9rem 'Space Grotesk',Inter,sans-serif;cursor:pointer}
+.bar button:hover{border-color:var(--acc)}
+/* SVG palette driven by the theme variables */
+svg text{fill:var(--fg);font-family:Inter,system-ui,sans-serif;font-size:13px}
+svg .t{font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:14px}
+svg .d{fill:var(--dim);font-size:12px}
+svg text.n,svg .n{font-family:'Google Sans Code',ui-monospace,monospace;font-size:12px}
+svg .b1{fill:var(--c1);stroke:var(--line)} svg .b2{fill:var(--c2);stroke:var(--line)}
+svg .b3{fill:var(--c3);stroke:var(--line)} svg .b4{fill:var(--c4);stroke:var(--line)}
+svg .ln{stroke:var(--dim);stroke-width:1.5;fill:none}
+svg .acc{stroke:var(--acc);stroke-width:2;fill:none}
+svg .bad{stroke:var(--bad);stroke-width:2;fill:none}
+svg .good{stroke:var(--good);stroke-width:2;fill:none}
+svg .tri{fill:var(--c4);stroke:var(--acc);stroke-width:2}
+</style>
+</head>
+<body>
+<main>
+<div class="bar" role="group" aria-label="Display options"><button id="th" aria-label="Toggle theme">Theme</button><button id="fsm" aria-label="Decrease font size">A-</button><button id="fsp" aria-label="Increase font size">A+</button></div>
+<h1>B6: First triangle, the concepts</h1>
+<p class="sub">Janus learning notes. What a draw call depends on, why the PSO is one baked object, and where each piece of state lives. Read this, then answer the quiz in chat. Code comes only after.</p>
+
+<!-- ============================================================ 1 -->
+<h2>1. What a draw call depends on</h2>
+<p>Before the GPU can draw anything, three kinds of information must exist. They are separated by <b>how often they change</b>, and that is the key to B6.</p>
+<figure>
+<svg viewBox="0 0 880 200" role="img" aria-label="Three kinds of state and how often they change">
+  <rect class="b1" x="20"  y="30" width="260" height="130" rx="10"/>
+  <rect class="b2" x="310" y="30" width="260" height="130" rx="10"/>
+  <rect class="b3" x="600" y="30" width="260" height="130" rx="10"/>
+  <text class="t" x="40" y="58">Root signature</text>
+  <text x="40" y="82">Which resources can shaders reach?</text>
+  <text class="d" x="40" y="108">Created once, never changes</text>
+  <text class="t" x="330" y="58">Pipeline state (PSO)</text>
+  <text x="330" y="82">How are triangles turned into pixels?</text>
+  <text class="d" x="330" y="108">Created once, never changes</text>
+  <text class="t" x="620" y="58">Command-list state</text>
+  <text x="620" y="82">Where, into what, which primitive?</text>
+  <text class="d" x="620" y="108">Set every frame, changes freely</text>
+  <text class="d" x="40" y="145">expensive to make, cheap to use</text>
+  <text class="d" x="330" y="145">very expensive to make, cheap to use</text>
+  <text class="d" x="620" y="145">cheap to set, must be set again</text>
+</svg>
+<figcaption>Rule of thumb: expensive things are created up front; cheap things are recorded per frame.</figcaption>
+</figure>
+
+<!-- ============================================================ 2 -->
+<h2>2. The root signature</h2>
+<p>Shaders name resources by register (<code>b0</code>, <code>t0</code>, <code>s0</code>). The GPU must know how those registers map to real memory. The root signature declares the <b>shape</b> of that mapping as a list of slots. Each slot is one of:</p>
+<table>
+<tr><th>Slot kind</th><th>What it holds</th><th>Typical use</th></tr>
+<tr><td>Root constants</td><td>A few 32-bit values stored in the root arguments themselves</td><td>An object index, a bindless texture index</td></tr>
+<tr><td>Root descriptor</td><td>A GPU address to one buffer</td><td>A per-frame constant buffer</td></tr>
+<tr><td>Descriptor table</td><td>A pointer into a descriptor heap</td><td>Bindless textures (B9)</td></tr>
+<tr><td>Static sampler</td><td>A sampler baked into the signature</td><td>Fixed filtering modes</td></tr>
+</table>
+<p>Think of it as a <b>function signature</b>. The root signature is the parameter list. The <code>SetGraphicsRoot...</code> calls are the arguments.</p>
+<figure>
+<svg viewBox="0 0 880 200" role="img" aria-label="Root signature as a function signature">
+  <rect class="b1" x="20" y="30" width="250" height="110" rx="10"/>
+  <text class="t" x="40" y="56">Root signature</text>
+  <text class="n" x="40" y="84">slot 0: 2 root constants</text>
+  <text class="n" x="40" y="104">slot 1: descriptor table</text>
+  <text class="d" x="40" y="126">= "void draw(int a, int b, Table t)"</text>
+  <rect class="b2" x="330" y="30" width="250" height="110" rx="10"/>
+  <text class="t" x="350" y="56">Command list, per draw</text>
+  <text class="n" x="350" y="84">SetGraphicsRoot32BitConstants(0, ...)</text>
+  <text class="n" x="350" y="104">SetGraphicsRootDescriptorTable(1, ...)</text>
+  <text class="d" x="350" y="126">= "draw(5, 9, myTable)"</text>
+  <rect class="b3" x="640" y="30" width="220" height="110" rx="10"/>
+  <text class="t" x="660" y="56">Shader</text>
+  <text class="n" x="660" y="84">cbuffer b0 : register(b0)</text>
+  <text class="d" x="660" y="110">reads the values</text>
+  <path class="acc" d="M270 85 H330"/><path class="acc" d="M580 85 H640"/>
+  <text class="d" x="40" y="175">Our triangle shader reads nothing, so the signature is empty. B9 gives it real slots.</text>
+</svg>
+<figcaption>The signature fixes the shape once. The arguments change on every draw.</figcaption>
+</figure>
+<div class="note"><b>Why the driver needs it at PSO creation, not just at draw time.</b> The driver compiles your DXIL to GPU machine code. A root constant is read straight from registers. A descriptor table needs a heap lookup. These are different instructions, and they get baked into the machine code. So the shape must be known when the PSO is made.</div>
+
+<!-- ============================================================ 3 -->
+<h2>3. The PSO is monolithic</h2>
+<p>The PSO bundles: both shaders, blend state, rasterizer state (cull mode, fill mode), depth/stencil state, input layout, topology <i>type</i>, render-target formats and sample count.</p>
+<figure>
+<svg viewBox="0 0 880 250" role="img" aria-label="Everything feeds into one compile step">
+  <rect class="b1" x="20" y="20"  width="170" height="34" rx="6"/><text x="34" y="42">Vertex + pixel shader</text>
+  <rect class="b2" x="20" y="64"  width="170" height="34" rx="6"/><text x="34" y="86">Blend state</text>
+  <rect class="b3" x="20" y="108" width="170" height="34" rx="6"/><text x="34" y="130">Rasterizer (cull, fill)</text>
+  <rect class="b4" x="20" y="152" width="170" height="34" rx="6"/><text x="34" y="174">Depth / stencil</text>
+  <rect class="b1" x="20" y="196" width="170" height="34" rx="6"/><text x="34" y="218">RT formats, topology type</text>
+  <path class="ln" d="M190 37 L330 125"/><path class="ln" d="M190 81 L330 125"/><path class="ln" d="M190 125 H330"/>
+  <path class="ln" d="M190 169 L330 125"/><path class="ln" d="M190 213 L330 125"/>
+  <rect class="b2" x="330" y="90" width="190" height="70" rx="10"/>
+  <text class="t" x="352" y="120">Driver compile</text><text class="d" x="352" y="142">slow, done once</text>
+  <path class="acc" d="M520 125 H600"/>
+  <rect class="b3" x="600" y="90" width="260" height="70" rx="10"/>
+  <text class="t" x="622" y="120">One GPU program</text><text class="d" x="622" y="142">combination baked in</text>
+</svg>
+<figcaption>The machine code depends on the <i>combination</i> of inputs, so they are compiled together.</figcaption>
+</figure>
+<p><b>Why not independent switches?</b> GPUs do not implement these as independent switches. Drivers patch extra instructions into the shader to do blending and output conversion. D3D11 let you change states separately, so drivers silently recompiled at draw time and caused unpredictable hitches. D3D12 moves all that cost to creation time.</p>
+<figure>
+<svg viewBox="0 0 880 150" role="img" aria-label="D3D11 versus D3D12 cost timing">
+  <text class="t" x="20" y="30">D3D11</text>
+  <rect class="b4" x="110" y="14" width="80" height="24" rx="4"/><text class="d" x="116" y="31">draw</text>
+  <rect class="b4" x="200" y="14" width="80" height="24" rx="4"/><text class="d" x="206" y="31">draw</text>
+  <rect x="290" y="14" width="190" height="24" rx="4" style="fill:var(--bad);opacity:.55"/><text x="298" y="31">draw + hidden recompile</text>
+  <rect class="b4" x="490" y="14" width="80" height="24" rx="4"/><text class="d" x="496" y="31">draw</text>
+  <text class="t" x="20" y="100">D3D12</text>
+  <rect x="110" y="80" width="190" height="24" rx="4" style="fill:var(--c2)"/><text x="118" y="97">create PSO (slow)</text>
+  <rect class="b4" x="310" y="80" width="80" height="24" rx="4"/><text class="d" x="316" y="97">draw</text>
+  <rect class="b4" x="400" y="80" width="80" height="24" rx="4"/><text class="d" x="406" y="97">draw</text>
+  <rect class="b4" x="490" y="80" width="80" height="24" rx="4"/><text class="d" x="496" y="97">draw</text>
+  <text class="d" x="110" y="135">The slow step is moved to a moment you choose (load time), so draws stay smooth.</text>
+</svg>
+<figcaption>Predictability is the reason for the design.</figcaption>
+</figure>
+<h3>What forces a new PSO?</h3>
+<table>
+<tr><th>New PSO needed</th><th>Not in the PSO (just set it)</th></tr>
+<tr><td>Different shader, blend mode, cull mode, fill mode, render-target or depth format, topology <i>type</i>, input layout</td><td>Viewport, scissor, bound render targets, exact topology, root arguments</td></tr>
+</table>
+<p>Rule of thumb: if it changes the machine code or the output format, it is in the PSO. If it is just numbers fed to fixed hardware, it is not.</p>
+
+<!-- ============================================================ 4 -->
+<h2>4. Command-list state: viewport, scissor, targets, topology</h2>
+<p>These are set on the command list each time you record. They are <b>not</b> in the PSO.</p>
+<ul>
+<li><b>Viewport</b> maps NDC to pixels.</li>
+<li><b>Scissor</b> is a pixel rectangle; anything outside it is discarded.</li>
+<li><b>Render-target binding</b> says where the output goes.</li>
+<li><b>Topology</b> says how vertices form primitives. The PSO only fixes the <i>type</i> (triangle, line, point).</li>
+</ul>
+<h3>The viewport transform</h3>
+<p>NDC has x and y in the range <span class="n">-1</span> to <span class="n">1</span>, with y pointing up. Pixels have y pointing down. For a render target of width <i>W</i> and height <i>H</i>:</p>
+<div class="math">x_px = (x_ndc + 1) / 2 * W
+y_px = (1 - y_ndc) / 2 * H
+
+W=1280, H=720:
+  (  0.0,  0.5)  ->  (640, 180)
+  (  0.5, -0.5)  ->  (960, 540)
+  ( -0.5, -0.5)  ->  (320, 540)</div>
+<figure>
+<svg viewBox="0 0 880 260" role="img" aria-label="NDC square mapped to pixel rectangle">
+  <rect x="40" y="30" width="200" height="200" rx="4" style="fill:var(--card);stroke:var(--line)"/>
+  <path class="ln" d="M140 30 V230 M40 130 H240" style="stroke-dasharray:4 4"/>
+  <polygon class="tri" points="140,80 190,180 90,180"/>
+  <text class="t" x="40" y="22">NDC (y up)</text>
+  <text class="n d" x="244" y="38">(1, 1)</text><text class="n d" x="0" y="246">(-1, -1)</text>
+  <path class="acc" d="M270 130 H380"/><text class="d" x="285" y="118">viewport</text>
+  <rect x="410" y="60" width="356" height="200" rx="4" style="fill:var(--card);stroke:var(--line)"/>
+  <polygon class="tri" points="588,100 654,213 522,213" transform="translate(0,0)"/>
+  <text class="t" x="410" y="50">Pixels (y down)</text>
+  <text class="n d" x="410" y="276">(0, 0) at top-left</text>
+  <text class="n d" x="660" y="276">(1280, 720)</text>
+</svg>
+<figcaption>The viewport rescales and flips y. Scissor then trims whatever falls outside its rectangle.</figcaption>
+</figure>
+<div class="note warn"><b><code>Reset</code> clears everything.</b> A fresh command list has no viewport, no scissor and nothing bound. Forgetting the scissor leaves an empty rectangle, so every pixel is cut away. You get a blank screen with <b>no error</b>.</div>
+<figure>
+<svg viewBox="0 0 880 110" role="img" aria-label="Per-frame command list order">
+  <rect class="b1" x="10"  y="30" width="100" height="44" rx="6"/><text x="26" y="57">Reset</text>
+  <rect class="b2" x="130" y="30" width="130" height="44" rx="6"/><text x="146" y="57">Set PSO + root sig</text>
+  <rect class="b3" x="280" y="30" width="130" height="44" rx="6"/><text x="296" y="57">Targets + viewport</text>
+  <rect class="b4" x="430" y="30" width="120" height="44" rx="6"/><text x="446" y="57">Scissor + topology</text>
+  <rect class="b1" x="570" y="30" width="80"  height="44" rx="6"/><text x="586" y="57">Draw</text>
+  <rect class="b2" x="670" y="30" width="90"  height="44" rx="6"/><text x="686" y="57">Close</text>
+  <path class="ln" d="M110 52 H130 M260 52 H280 M410 52 H430 M550 52 H570 M650 52 H670"/>
+  <text class="d" x="10" y="100">Everything between Reset and Close is recorded again each frame.</text>
+</svg>
+<figcaption>The command-list lifecycle. All the cheap state is re-recorded every frame.</figcaption>
+</figure>
+
+<!-- ============================================================ 5 -->
+<h2>5. Winding and culling</h2>
+<p>The rasterizer decides whether a triangle faces you from the <b>order of its vertices on screen</b> (after projection, in clip/NDC space with y up).</p>
+<ul>
+<li>Clockwise on screen: <b>front-facing</b> (the D3D12 default).</li>
+<li>Counter-clockwise on screen: <b>back-facing</b>.</li>
+</ul>
+<p>With <code>CullMode = BACK</code>, back-facing triangles are thrown away before any pixel shading. On a closed mesh the far side is never visible, so this is a free saving. Culling is rasterizer state, so it belongs in the PSO.</p>
+<h3>The math behind "which way round"</h3>
+<p>The sign of the signed area tells you the order:</p>
+<div class="math">A = 1/2 * [ (x1 - x0)(y2 - y0) - (x2 - x0)(y1 - y0) ]
+
+y up:   A < 0  ->  clockwise      A > 0  ->  counter-clockwise
+
+Our triangle:  v0 = ( 0.0,  0.5)   v1 = ( 0.5, -0.5)   v2 = (-0.5, -0.5)
+  (x1-x0)(y2-y0) = ( 0.5)(-1.0) = -0.5
+  (x2-x0)(y1-y0) = (-0.5)(-1.0) =  0.5
+  A = 1/2 * (-0.5 - 0.5) = -0.5   ->  clockwise  ->  front-facing, survives</div>
+<figure>
+<svg viewBox="0 0 880 250" role="img" aria-label="Clockwise vs counter-clockwise vertex order">
+  <text class="t" x="60" y="26">v0 → v1 → v2</text>
+  <polygon class="tri" points="160,60 220,170 100,170"/>
+  <circle cx="160" cy="60" r="4" style="fill:var(--acc)"/><circle cx="220" cy="170" r="4" style="fill:var(--acc)"/><circle cx="100" cy="170" r="4" style="fill:var(--acc)"/>
+  <text class="n" x="168" y="56">v0</text><text class="n" x="228" y="176">v1</text><text class="n" x="70" y="176">v2</text>
+  <path class="good" d="M180 100 q25 20 5 55"/>
+  <text x="90" y="205" style="fill:var(--good)">clockwise = front = kept</text>
+  <text class="d" x="90" y="225">A = -0.5</text>
+  <text class="t" x="500" y="26">v0 → v2 → v1 (two swapped)</text>
+  <polygon class="tri" points="600,60 660,170 540,170" style="fill:var(--card)"/>
+  <circle cx="600" cy="60" r="4" style="fill:var(--bad)"/><circle cx="540" cy="170" r="4" style="fill:var(--bad)"/><circle cx="660" cy="170" r="4" style="fill:var(--bad)"/>
+  <text class="n" x="608" y="56">v0</text><text class="n" x="510" y="176">v1</text><text class="n" x="668" y="176">v2</text>
+  <path class="bad" d="M590 100 q-25 20 -5 55"/>
+  <text x="530" y="205" style="fill:var(--bad)">counter-clockwise = back = culled</text>
+  <text class="d" x="530" y="225">A = +0.5</text>
+</svg>
+<figcaption>Swapping any two vertices flips the sign of A, which flips the facing.</figcaption>
+</figure>
+
+<!-- ============================================================ 6 -->
+<h2>6. The shader blob: signing and lifetime (B5 revisit)</h2>
+<ul>
+<li><b>Signing.</b> D3D12 accepts only DXIL that carries a validator's signature. The signature is the driver's proof that the validator checked the code and that nobody altered it afterward. That is why <code>Compile</code> returns the blob <i>after</i> validation and signing, not the raw compiler output.</li>
+<li><b>Lifetime.</b> <code>D3D12_SHADER_BYTECODE</code> is only <code>{pointer, size}</code>. It owns nothing. The pointer points into the blob's memory.</li>
+</ul>
+<figure>
+<svg viewBox="0 0 880 230" role="img" aria-label="Blob lifetime timeline">
+  <path class="ln" d="M130 30 V200 M440 30 V200 M720 30 V200"/>
+  <text class="t" x="70" y="22">Your code</text><text class="t" x="400" y="22">Driver</text>
+  <rect class="b3" x="118" y="40" width="24" height="150" rx="4"/>
+  <text class="d" x="150" y="62">blob alive</text>
+  <path class="acc" d="M142 90 H430"/><text class="n" x="190" y="84">CreateGraphicsPipelineState(desc{ptr,size})</text>
+  <rect class="b2" x="428" y="90" width="24" height="46" rx="4"/>
+  <text class="d" x="460" y="108">reads the bytes, makes</text><text class="d" x="460" y="124">its own compiled copy</text>
+  <path class="acc" d="M430 140 H142"/><text class="d" x="190" y="156">returns</text>
+  <text x="150" y="182" style="fill:var(--good)">now Release(blob) is safe: the driver has its own copy</text>
+  <text x="460" y="62" style="fill:var(--bad)">Release before this = driver reads freed memory</text>
+</svg>
+<figcaption>The blob must outlive the call. After the call returns, it can go.</figcaption>
+</figure>
+
+<h2>Summary table</h2>
+<table>
+<tr><th>Thing</th><th>Lives in</th><th>Change cost</th><th>Why it lives there</th></tr>
+<tr><td>Shaders, blend, cull, formats</td><td>PSO</td><td>New PSO</td><td>Changes the machine code</td></tr>
+<tr><td>Shape of resource access</td><td>Root signature</td><td>New signature + PSO</td><td>Changes the machine code</td></tr>
+<tr><td>Viewport, scissor, targets, topology</td><td>Command list</td><td>One call</td><td>Just numbers for fixed hardware</td></tr>
+<tr><td>Shader bytes</td><td>Blob</td><td>Release after PSO creation</td><td>Driver copies it during the call</td></tr>
+</table>
+</main>
+<script>
+// Wrap every digit run in <span class="n"> so numbers use Google Sans Code. SVG text carries class="n" by hand.
+(function(){
+  const skip=new Set(['SCRIPT','STYLE','CODE','SVG','TEXT','TSPAN']);
+  const w=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT,{acceptNode(n){
+    for(let p=n.parentNode;p&&p.nodeType===1;p=p.parentNode){
+      if(skip.has(p.tagName.toUpperCase())||(p.classList&&(p.classList.contains('n')||p.classList.contains('math'))))return NodeFilter.FILTER_REJECT;
+      if(p.tagName==='MAIN')break;}
+    return /\d/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;}});
+  const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+  nodes.forEach(n=>{const f=document.createDocumentFragment();
+    n.nodeValue.split(/(\d+(?:\.\d+)?)/).forEach((s,i)=>{if(i%2){const e=document.createElement('span');e.className='n';e.textContent=s;f.appendChild(e);}else if(s)f.appendChild(document.createTextNode(s));});
+    n.parentNode.replaceChild(f,n);});
+})();
+// Theme toggle (dark/light), remembered between visits.
+const root=document.documentElement,saved=localStorage.getItem('jn-theme');
+if(saved)root.dataset.theme=saved;
+document.getElementById('th').onclick=()=>{
+  const light=getComputedStyle(root).getPropertyValue('--bg').trim()==='#f6f7f9';
+  root.dataset.theme=light?'dark':'light';localStorage.setItem('jn-theme',root.dataset.theme);};
+// Font size
+let fs=1;const sz=d=>{fs=Math.min(1.5,Math.max(.8,fs+d));document.body.style.fontSize=fs+'rem';};
+document.getElementById('fsm').onclick=()=>sz(-.1);document.getElementById('fsp').onclick=()=>sz(.1);
+</script>
+</body>
+</html>
