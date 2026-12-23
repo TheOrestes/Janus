@@ -21,7 +21,9 @@ add_library(Janus STATIC
     src/RHI/D3D12/Frame.h
     src/RHI/D3D12/Frame.cpp
     src/RHI/D3D12/Shader.h
-    src/RHI/D3D12/Shader.cpp)
+    src/RHI/D3D12/Shader.cpp
+    src/RHI/D3D12/Pipeline.h
+    src/RHI/D3D12/Pipeline.cpp)
 target_include_directories(Janus BEFORE PRIVATE ${agility_SOURCE_DIR}/build/native/include)
 
 # DXC headers go AFTER the Agility ones (no BEFORE): both packages carry a

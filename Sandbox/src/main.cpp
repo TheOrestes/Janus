@@ -6,6 +6,7 @@
 #include "RHI/D3D12/Swapchain.h"
 #include "RHI/D3D12/Frame.h"
 #include "RHI/D3D12/Shader.h"
+#include "RHI/D3D12/Pipeline.h"
 
 // Agility SDK loader hooks: the D3D12 loader looks for these two exports in
 // the exe. Version must match the NuGet package (1.620.1 -> 620).
@@ -26,16 +27,7 @@ int main()
     JN::D3D12::Swapchain::Create(window.GetNativeHandle(), 1280, 720);
     JN::D3D12::Frame::Init();
     JN::D3D12::Shader::Init();
-
-    IDxcBlob* pVS = JN::D3D12::Shader::Compile("triangle.hlsl", L"VSMain", L"vs_6_6");
-    IDxcBlob* pPS = JN::D3D12::Shader::Compile("triangle.hlsl", L"PSMain", L"ps_6_6");
-    if (pVS && pPS)
-    {
-        APP_LOG_INFO("Shaders compiled: VS {} bytes, PS {} bytes", pVS->GetBufferSize(), pPS->GetBufferSize());
-    }
-
-    JN::D3D12::SafeRelease(pVS);
-    JN::D3D12::SafeRelease(pPS);
+    JN::D3D12::Pipeline::Init();
 
     APP_LOG_INFO("Exe dir: {}", JN::GetExecutableDirectory().string());
 
@@ -74,9 +66,11 @@ int main()
     }
 
     JN::D3D12::Core::WaitIdle();
+    
+    JN::D3D12::Pipeline::Shutdown();
     JN::D3D12::Frame::Shutdown();
     JN::D3D12::Shader::Shutdown();
-    JN::D3D12::Swapchain::Destroy();
+    JN::D3D12::Swapchain::Destroy(); 
     JN::D3D12::Core::Shutdown();
 
     return 0;

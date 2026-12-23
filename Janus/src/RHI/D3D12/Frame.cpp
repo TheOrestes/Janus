@@ -1,6 +1,7 @@
 #include "RHI/D3D12/Frame.h"
 #include "RHI/D3D12/Core.h"
 #include "RHI/D3D12/Swapchain.h"
+#include "RHI/D3D12/Pipeline.h"
 
 namespace JN::D3D12::Frame
 {
@@ -68,8 +69,28 @@ namespace JN::D3D12::Frame
         ID3D12Resource* pBackBuffer = Swapchain::GetBackBuffer(uiBuffer);
 
         TransitionBackBuffer(pBackBuffer, true);
-        const float arrClearColor[4] = { 0.1f, 0.2f, 0.4f, 1.0f };
-        G_pCommandList->ClearRenderTargetView(Swapchain::GetRTV(uiBuffer), arrClearColor, 0, nullptr);
+
+        const D3D12_CPU_DESCRIPTOR_HANDLE rtv = Swapchain::GetRTV(uiBuffer);
+        constexpr float arrClearColor[4] = { 0.1f, 0.2f, 0.4f, 1.0f };
+        G_pCommandList->ClearRenderTargetView(rtv, arrClearColor, 0, nullptr);
+
+        // viewport and scissor are NOT in the PSO. Sizing them from the back buffer's own
+    	// desc means a resize (B4) needs no new PSO and no extra state.
+		const D3D12_RESOURCE_DESC bbDesc = pBackBuffer->GetDesc();
+        const D3D12_VIEWPORT viewport = { 0.0f, 0.0f, static_cast<float>(bbDesc.Width), static_cast<float>(bbDesc.Height), 0.0f, 1.0f };
+        const D3D12_RECT     scissor = { 0, 0, static_cast<LONG>(bbDesc.Width), static_cast<LONG>(bbDesc.Height) };
+        
+        // Concept 1: PSO and root signature are the "created once" objects; we only BIND them each frame.
+        G_pCommandList->SetPipelineState(Pipeline::GetPSO());
+        G_pCommandList->SetGraphicsRootSignature(Pipeline::GetRootSignature());
+        
+        // Concept 4: Reset cleared all of this, so all of it must be set again every frame.
+        G_pCommandList->OMSetRenderTargets(1, &rtv, FALSE, nullptr);                    // where output goes
+        G_pCommandList->RSSetViewports(1, &viewport);                                   // NDC -> pixels
+        G_pCommandList->RSSetScissorRects(1, &scissor);                                 // an empty rect would cut every pixel, with no error
+        G_pCommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);    // exact topology; the PSO only holds the type
+        G_pCommandList->DrawInstanced(3, 1, 0, 0);                                      // 3 vertices; SV_Vert
+
         TransitionBackBuffer(pBackBuffer, false);
 
         JN_CHECK_HRESULT(G_pCommandList->Close());
